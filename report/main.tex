@@ -1,0 +1,103 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=15pt]{geometry}
+\usepackage{graphicx,booktabs,xcolor,hyperref}
+\definecolor{ink}{HTML}{153B54}
+\definecolor{sea}{HTML}{00766A}
+\hypersetup{colorlinks=true,urlcolor=sea,pdftitle={Travel Insurance Claim Prediction}}
+\graphicspath{{../claim_results/}{claim_results/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\banner}[1]{\textcolor{sea}{\sffamily\bfseries CSE422 \quad ARTIFICIAL INTELLIGENCE \hfill #1}\par\textcolor{sea}{\hrule}\vspace{6pt}}
+\newcommand{\parttitle}[1]{\section{\textcolor{ink}{\sffamily #1}}}
+\begin{document}
+\banner{LAB PROJECT}
+{\Huge\sffamily\bfseries\color{ink} Travel Insurance Claim Prediction\par}
+\parttitle{Introduction}
+Can policy and trip details help identify records with a claim? We compare five supervised classifiers and examine whether unsupervised clusters separate claims from non-claims. The target is \texttt{Claim}, with Yes encoded as 1 and No as 0.
+
+Claims account for only 927 of 63,326 records. A rule that always predicts No achieves 98.54\% accuracy across the file and misses every claim. We therefore select the classifier by validation F1 for the positive class, balancing the fraction of alerts that are correct against the fraction of claims detected.
+\parttitle{Dataset description}
+The supplied file \texttt{travel insurance.csv} contains ten predictors and one binary target. The dataset includes 62,399 non-claims and no unique policy identifier.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Type & Fields\\\midrule
+Nominal & Agency, Agency Type, Distribution Channel, Product Name, Destination, Gender\\
+Integer & Duration, Age\\
+Decimal & Net Sales, Commision (in value)\\
+Binary & Claim\\\bottomrule
+\end{tabular}
+\end{center}
+\parttitle{Exploratory data analysis}
+\par\centerline{\includegraphics[width=.89\linewidth]{rates.png}}
+{\small\textit{Figure 1.} Training claim rates by agency type and duration. Duration groups exclude invalid values before imputation.\par}
+Airline records had 347 claims among 10,511 rows (3.30\%), compared with 208 among 27,482 travel agency rows (0.76\%). The rate rose from 0.54\% for trips of up to seven days to 8.35\% for durations of at least 366 days. The latter group contained only 838 records. Product mix and exposure time could both contribute to the differences.
+
+Median net sales were 51 for claims and 26 for non-claims. Median age was 36 in both groups. These descriptive comparisons do not establish causation.
+\newpage
+\banner{METHODS}
+\parttitle{Dataset preprocessing}
+\textbf{Missing values and feature selection.} Gender was missing in 45,107 rows (71.23\%). We dropped this field and retained the nine remaining predictors. We marked five negative durations and 984 ages over 100 as missing. The age cutoff is a modeling assumption that may exclude genuine observations. We retained negative sales because the 678 entries may reflect reversals.
+
+\textbf{Repeated profiles.} The file contains 8,042 exact repeats beyond the first occurrences. Identical profiles could represent different sales. We kept their frequencies and grouped rows with matching cleaned predictors before splitting. This keeps each profile in a single partition, regardless of its outcome. Two stratified group splits used seed 42.
+\begin{center}
+\begin{tabular}{@{}lrrl@{}}\toprule
+Partition & Records & Claims & Purpose\\\midrule
+Training & 37,993 & 555 & Fit models and search settings\\
+Validation & 12,668 & 187 & Choose thresholds and classifier\\
+Test & 12,665 & 185 & Final comparison\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Encoding and scaling.} Training medians were 23 days and 36 years. We standardized four numeric predictors and one-hot encoded five nominal fields, pooling categories seen fewer than 50 times. This yielded 90 columns. Each cross-validation fold fitted its own preprocessing pipeline.
+\parttitle{Model training}
+For the four classical classifiers, five-fold grouped grid search maximized mean training-fold validation ROC AUC. The table reports the selected settings. Each supervised model then received its own threshold maximizing positive-class F1 on the separate validation set.
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}\toprule
+Classifier & Selected settings & CV AUC & Cutoff & Val. F1\\\midrule
+Logistic regression & $C=0.1$ & .8200 & .06988 & .1815\\
+K-nearest neighbors & 21 neighbors & .7056 & .14286 & .1297\\
+Decision tree & Depth 5, minimum leaf 100 & .8035 & .06765 & .1571\\
+Gaussian naive Bayes & Variance smoothing 0.1 & .7906 & .97553 & .1711\\
+Keras network & 32 and 16 hidden units & --- & .06836 & .1549\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Neural network.} Two Sequential networks used ReLU hidden units, a sigmoid output, Adam, binary cross-entropy, batches of 256 and 15 epochs. The 32/16 network scored .8274 validation AUC versus .8237 for 64/32. This was a validation comparison, separate from the five-fold search.
+
+\textbf{K-Means.} We fitted $k=2$ through $10$ without outcomes. The highest sampled silhouette was .596 at $k=2$. We evaluated $k=3$ separately to follow the reference experiment. Its silhouette was .225. Training claim rates of 0.60\%, 2.05\% and 8.18\% supplied cluster scores after fitting. Only this mapping and its validation threshold used labels. Test adjusted Rand index was .016, indicating weak agreement with the target.
+\newpage
+\banner{RESULTS}
+\parttitle{Model evaluation}
+The test set contains 185 claims and 12,480 non-claims. Precision, recall and F1 refer to claims. ROC AUC measures ranking across thresholds. AP denotes average precision. The majority rule's precision is set to zero because it raises no alerts.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Model & Accuracy & Precision & Recall & F1 & ROC AUC & AP\\\midrule
+Logistic regression & 0.9642 & 0.1455 & 0.2973 & 0.1954 & 0.8296 & 0.1008\\
+KNN & 0.9647 & 0.0691 & 0.1135 & 0.0859 & 0.7169 & 0.0416\\
+Decision tree & 0.9310 & 0.0942 & 0.4324 & 0.1547 & 0.8159 & 0.0858\\
+Gaussian NB & 0.9600 & 0.1241 & 0.2865 & 0.1732 & 0.8131 & 0.0827\\
+Neural network & 0.9381 & 0.1001 & 0.4054 & 0.1606 & 0.8286 & 0.0881\\
+K-Means & 0.9582 & 0.1161 & 0.2811 & 0.1643 & 0.7370 & 0.0496\\
+Majority & 0.9854 & 0.0000 & 0.0000 & 0.0000 & 0.5000 & 0.0146\\
+\bottomrule\end{tabular}
+\end{center}
+\par\centerline{\includegraphics[width=.82\linewidth]{matrices.png}}
+{\small\textit{Figure 2.} Confusion matrices. Rows give observed classes and columns give predictions. The lower right cell counts detected claims.\par}
+\par\centerline{\includegraphics[width=.76\linewidth]{curves.png}}
+{\small\textit{Figure 3.} ROC and precision--recall curves. Dashed lines show chance ranking and test prevalence.\par}
+\newpage
+\banner{INTERPRETATION}
+\parttitle{Conclusion}
+\textbf{Choosing an alert threshold.} At the default cutoff of 0.5, logistic regression achieved zero validation F1. Reducing the cutoff to 0.06988 raised validation F1 to .1815. On the held-out set this produced 378 alerts, of which 14.55\% were actual claims. A lower threshold can recover more claims while increasing the review workload.
+
+\par\centerline{\includegraphics[width=.86\linewidth]{kmeans.png}}
+{\small\textit{Figure 4.} Within-cluster variation decreases as more clusters are added. The silhouette score measures how well separated the groups are.\par}
+\textbf{Clustering and prediction.} The strongest separation occurred at two clusters, but separation in feature space does not guarantee separation by claim status. The three-cluster mapping detected 52 claims and raised 396 false alerts. The mapping used training outcomes, so its precision and recall describe a labeled interpretation of clusters.
+\par\centerline{\includegraphics[width=.86\linewidth]{loss.png}}
+{\small\textit{Figure 5.} Training and validation loss for the two neural network architectures over 15 epochs.\par}
+\textbf{Which model performed best?}
+Logistic regression led validation F1 and achieved the highest test F1 (.1954). It found 55 claims, missed 130 and raised 323 false alerts. The tree found 25 additional claims at the cost of 446 additional false alerts. The choice depends on how costly those errors are.
+
+Only 555 training cases were positive. Even in the longest duration group most records had no claim. This overlap helps explain why ranking was useful but precision remained low. A single split cannot establish a reliable advantage over the neural network's similar ROC AUC.
+
+{\footnotesize\textbf{Reproducibility.} The repository includes the supplied CSV, executed notebook and result tables. Model selection follows the \href{https://github.com/shovon05/flex422}{flex422 model list} with thresholds adapted for binary claims.\par}
+\end{document}

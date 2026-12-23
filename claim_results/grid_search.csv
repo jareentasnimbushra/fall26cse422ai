@@ -1,0 +1,5 @@
+Model,First AUC,Best AUC,Best settings
+Logistic regression,0.8047809035385418,0.8199780575909618,{'C': 0.1}
+KNN,0.5528002135665836,0.7055845411428423,{'n_neighbors': 21}
+Decision tree,0.7926889065973898,0.8035194263894845,"{'max_depth': 5, 'min_samples_leaf': 100}"
+Gaussian NB,0.6374673901055046,0.7905524021564742,{'var_smoothing': 0.1}
