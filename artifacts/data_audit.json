@@ -1,0 +1,275 @@
+{
+  "filename": "travel insurance.csv",
+  "size_bytes": 4570914,
+  "sha256": "949985fe11aec5fb79b3b49db8144a4789bc7d2f793e92eed14329a6f603c9bf",
+  "shape": {
+    "rows": 63326,
+    "columns": 11
+  },
+  "column_names_raw": [
+    "Agency",
+    "Agency Type",
+    "Distribution Channel",
+    "Product Name",
+    "Claim",
+    "Duration",
+    "Destination",
+    "Net Sales",
+    "Commision (in value)",
+    "Gender",
+    "Age"
+  ],
+  "column_typo_note": "Raw column 'Commision (in value)' is misspelled (single 's'); renamed to 'Commission' in memory without modifying the raw CSV.",
+  "dtypes": {
+    "Agency": "object",
+    "Agency Type": "object",
+    "Distribution Channel": "object",
+    "Product Name": "object",
+    "Claim": "object",
+    "Duration": "int64",
+    "Destination": "object",
+    "Net Sales": "float64",
+    "Commision (in value)": "float64",
+    "Gender": "object",
+    "Age": "int64"
+  },
+  "target": {
+    "column": "Claim",
+    "counts": {
+      "No": 62399,
+      "Yes": 927
+    },
+    "positive_label": "Yes",
+    "positive_count": 927,
+    "negative_count": 62399,
+    "positive_rate": 0.014638537093768752,
+    "imbalance_ratio_neg_to_pos": 67.31283710895362
+  },
+  "missingness": {
+    "total_missing_cells": 45107,
+    "incomplete_rows": 45107,
+    "incomplete_row_rate": 0.7122982661150239,
+    "by_column_count": {
+      "Agency": 0,
+      "Agency Type": 0,
+      "Distribution Channel": 0,
+      "Product Name": 0,
+      "Claim": 0,
+      "Duration": 0,
+      "Destination": 0,
+      "Net Sales": 0,
+      "Commision (in value)": 0,
+      "Gender": 45107,
+      "Age": 0
+    },
+    "by_column_rate": {
+      "Agency": 0.0,
+      "Agency Type": 0.0,
+      "Distribution Channel": 0.0,
+      "Product Name": 0.0,
+      "Claim": 0.0,
+      "Duration": 0.0,
+      "Destination": 0.0,
+      "Net Sales": 0.0,
+      "Commision (in value)": 0.0,
+      "Gender": 0.7122982661150239,
+      "Age": 0.0
+    },
+    "co_occurrence_patterns": {
+      "Gender": 45107,
+      "COMPLETE": 18219
+    }
+  },
+  "invalid_and_suspicious_values": {
+    "negative_duration": 5,
+    "zero_duration": 61,
+    "duration_gt_365": 1329,
+    "duration_gt_1000": 14,
+    "age_lt_0": 0,
+    "age_eq_0": 2,
+    "age_gt_100": 984,
+    "age_eq_118": 984,
+    "negative_net_sales": 678,
+    "zero_net_sales": 1884,
+    "negative_commission": 0,
+    "commission_gt_abs_net_sales": 1336
+  },
+  "suspicious_slice_claim_rates": {
+    "negative_duration_claims": 0,
+    "zero_duration_claims": 0,
+    "age_gt_100_claims": 10,
+    "negative_net_sales_claims": 3,
+    "gender_missing_claims": 288,
+    "gender_present_claims": 639,
+    "gender_missing_claim_rate": 0.00638481832088146,
+    "gender_present_claim_rate": 0.03507327515231352
+  },
+  "duplicates": {
+    "exact_duplicates_beyond_first": 8042,
+    "exact_duplicate_rows_total": 12412,
+    "predictor_only_with_gender": {
+      "distinct_profiles": 55170,
+      "duplicate_rows_beyond_first": 8156,
+      "conflicting_label_profiles": 114,
+      "rows_in_conflicting_profiles": 286
+    },
+    "predictor_only_without_gender": {
+      "distinct_profiles": 54513,
+      "duplicate_rows_beyond_first": 8813,
+      "conflicting_label_profiles": 143,
+      "rows_in_conflicting_profiles": 382
+    }
+  },
+  "numeric_summary": {
+    "Duration": {
+      "count": 63326,
+      "mean": 49.31707355588542,
+      "std": 101.79156617721165,
+      "min": -2.0,
+      "p01": 1.0,
+      "q1": 9.0,
+      "median": 22.0,
+      "q3": 53.0,
+      "p99": 374.0,
+      "max": 4881.0,
+      "skewness": 23.17961686423446,
+      "iqr": 44.0,
+      "iqr_lower_fence": -57.0,
+      "iqr_upper_fence": 119.0,
+      "iqr_outliers_low": 0,
+      "iqr_outliers_high": 5566,
+      "iqr_outliers_total": 5566,
+      "zeros": 61,
+      "negatives": 5
+    },
+    "Age": {
+      "count": 63326,
+      "mean": 39.969980734611376,
+      "std": 14.017009538046272,
+      "min": 0.0,
+      "p01": 21.0,
+      "q1": 35.0,
+      "median": 36.0,
+      "q3": 43.0,
+      "p99": 118.0,
+      "max": 118.0,
+      "skewness": 2.987709841829194,
+      "iqr": 8.0,
+      "iqr_lower_fence": 23.0,
+      "iqr_upper_fence": 55.0,
+      "iqr_outliers_low": 1299,
+      "iqr_outliers_high": 6123,
+      "iqr_outliers_total": 7422,
+      "zeros": 2,
+      "negatives": 0
+    },
+    "Net Sales": {
+      "count": 63326,
+      "mean": 40.70201797050185,
+      "std": 48.84563729289575,
+      "min": -389.0,
+      "p01": -12.0,
+      "q1": 18.0,
+      "median": 26.53,
+      "q3": 48.0,
+      "p99": 252.85,
+      "max": 810.0,
+      "skewness": 3.2723728225999444,
+      "iqr": 30.0,
+      "iqr_lower_fence": -27.0,
+      "iqr_upper_fence": 93.0,
+      "iqr_outliers_low": 513,
+      "iqr_outliers_high": 5030,
+      "iqr_outliers_total": 5543,
+      "zeros": 1884,
+      "negatives": 678
+    },
+    "Commision (in value)": {
+      "count": 63326,
+      "mean": 9.809991788522883,
+      "std": 19.804388499373598,
+      "min": 0.0,
+      "p01": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 11.55,
+      "p99": 89.1,
+      "max": 283.5,
+      "skewness": 4.032268514691958,
+      "iqr": 11.55,
+      "iqr_lower_fence": -17.325000000000003,
+      "iqr_upper_fence": 28.875000000000004,
+      "iqr_outliers_low": 0,
+      "iqr_outliers_high": 7063,
+      "iqr_outliers_total": 7063,
+      "zeros": 35217,
+      "negatives": 0
+    }
+  },
+  "categorical_summary": {
+    "Agency": {
+      "nunique_non_null": 16,
+      "missing": 0,
+      "top_5": {
+        "EPX": 35119,
+        "CWT": 8580,
+        "C2B": 8267,
+        "JZI": 6329,
+        "SSI": 1056
+      },
+      "rare_lt_50_levels": 0
+    },
+    "Agency Type": {
+      "nunique_non_null": 2,
+      "missing": 0,
+      "top_5": {
+        "Travel Agency": 45869,
+        "Airlines": 17457
+      },
+      "rare_lt_50_levels": 0
+    },
+    "Distribution Channel": {
+      "nunique_non_null": 2,
+      "missing": 0,
+      "top_5": {
+        "Online": 62219,
+        "Offline": 1107
+      },
+      "rare_lt_50_levels": 0
+    },
+    "Product Name": {
+      "nunique_non_null": 26,
+      "missing": 0,
+      "top_5": {
+        "Cancellation Plan": 18630,
+        "2 way Comprehensive Plan": 13158,
+        "Rental Vehicle Excess Insurance": 8580,
+        "Basic Plan": 5469,
+        "Bronze Plan": 4049
+      },
+      "rare_lt_50_levels": 3
+    },
+    "Destination": {
+      "nunique_non_null": 149,
+      "missing": 0,
+      "top_5": {
+        "SINGAPORE": 13255,
+        "MALAYSIA": 5930,
+        "THAILAND": 5894,
+        "CHINA": 4796,
+        "AUSTRALIA": 3694
+      },
+      "rare_lt_50_levels": 101
+    },
+    "Gender": {
+      "nunique_non_null": 2,
+      "missing": 45107,
+      "top_5": {
+        "M": 9347,
+        "F": 8872
+      },
+      "rare_lt_50_levels": 0
+    }
+  },
+  "policy_on_outliers": "Retain plausible extreme values (e.g., long Duration, high Net Sales/Commission); mask only physically invalid negative Duration (<0) and implausible Age (>100) in primary pipeline, and evaluate sensitivity to keeping them raw."
+}

@@ -2,98 +2,129 @@
 
 **CSE422 · Artificial Intelligence Lab Project**
 
-[Executed notebook](Travel_Insurance_CSE422.ipynb) · [Dataset](travel%20insurance.csv) · [Project report](report/main.pdf) · [LaTeX source](report/main.tex) · [Results](claim_results/metrics.csv)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jareentasnimbushra/fall26cse422ai/blob/main/Travel_Insurance_CSE422.ipynb)
 
-Can trip and policy details help identify which travel insurance records will have a claim? Only **927 of 63,326 records** contain one. Predicting “No” every time gives 98.54% test accuracy and misses every claim. This project compares five classifiers using the F1 score for the claim class, then asks whether K-Means finds similar groups without seeing the labels.
+[Executed Notebook](Travel_Insurance_CSE422.ipynb) · [Project Report (PDF)](report/main.pdf) · [LaTeX Source](report/main.tex) · [Results JSON](artifacts/results.json) · [Data Card](docs/DATA_CARD.md) · [Protocol](docs/EXPERIMENT_PROTOCOL.md) · [Limitations](docs/LIMITATIONS.md) · [Improvement Audit](docs/IMPROVEMENT_AUDIT.md)
 
-> **Main finding**  
-> Logistic regression identified **55 of 185 claims** and generated **323 false alerts**. The decision tree found 25 more claims but generated 446 more false alerts. Which tradeoff is preferable depends on the cost of a missed claim and the capacity to review alerts.
+Can trip and policy attributes identify travel insurance records with a claim? Only **927 of 63,326 records (1.46%)** contain `Claim = Yes` (`67.31:1` imbalance). Predicting “No” always achieves **98.54%** accuracy and misses every claim.
 
-## Run in Google Colab
+> **Honest Headline Finding (Dev OOF, `3×3` nested grouped CV)**  
+> The **Neural network** achieved the highest outer out-of-fold **Macro F1 = 0.5659** (95% bootstrap CI: [0.5564, 0.5763]), exceeding the best chance baseline (`0.4996`) by **+0.0663** (practical threshold: `+0.020`). A 200-shuffle label-permutation test confirms genuine ranking signal beyond chance (observed fold-0 ROC-AUC = **0.8363** vs. null mean 0.4808 ± 0.1009, `p = 0.0050`). However, overlapping confidence intervals across top classifiers (0.5659 vs. 0.5630) and low positive-class precision (11.90%; 147 TP, 1088 FP, 594 FN) show that predicting rare claims from these fields alone produces substantial false alerts.
 
-1. Download [the CSV](travel%20insurance.csv) and [the notebook](Travel_Insurance_CSE422.ipynb) using GitHub’s **Download raw file** button.
-2. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook** and select the notebook. A CPU runtime is sufficient.
-3. Choose **Runtime → Run all**. When the file picker appears, select `travel insurance.csv`. If the file is already in the runtime’s working directory, the notebook reads it directly.
-4. View the charts and tables inline. Download any regenerated files from `claim_results/` before the Colab session ends.
+## Dataset Summary & Provenance
 
-The notebook includes saved outputs. To inspect the results without rerunning training, open the [four-page report](report/main.pdf).
-
-## Data and exploratory analysis
-
-The CSV contains 10 candidate predictors and one binary target, `Claim` (Yes = 1, No = 0). There are 62,399 negative records and 927 positive records.
-
-| Type | Fields |
+| Property | Value |
 | --- | --- |
-| Nominal | Agency, Agency Type, Distribution Channel, Product Name, Destination, Gender |
-| Integer | Duration, Age |
-| Decimal | Net Sales, Commision (in value) |
-| Binary target | Claim |
+| File | `travel insurance.csv` (kept immutable on disk) |
+| SHA-256 | `949985fe11aec5fb79b3b49db8144a4789bc7d2f793e92eed14329a6f603c9bf` |
+| Dimensions | `63,326` rows × `11` columns (`10` predictors + `Claim`) |
+| Target distribution | `No` = `62,399` (98.54%), `Yes` = `927` (1.46%) |
+| Provenance | `UNKNOWN` publisher, collection dates, currency units, and labeling rubric (see [docs/DATA_CARD.md](docs/DATA_CARD.md)) |
+| Key data anomalies | `Gender` missing in `45,107` rows (`0.64%` claim rate vs. `3.51%` when present — 5.5× gap); all `984` rows with `Age > 100` are exact sentinel `118`; `5` negative `Duration` rows; `678` negative `Net Sales` rows; `114` conflicting-label predictor profiles (`143` without `Gender`) |
 
-![Training claim rates by agency type and duration](claim_results/rates.png)
+## Methodology Summary
 
-In the training data, 3.30% of airline records had a claim, compared with 0.76% of travel agency records. The rate rose from 0.54% for trips of up to seven days to 8.35% for durations of at least 366 days. Only 838 records fell in the longest group. These associations may also reflect differences in products or coverage.
+- **Exposed archival split preserved honestly:** The original v0 test split (`12,666` rows, `186` claims) was previously inspected and archived verbatim in [artifacts/historical_baseline.json](artifacts/historical_baseline.json). All EDA, signal diagnostics, feature ablation, sensitivity checks, tuning, threshold optimization, and statistical tests run strictly inside the **`50,660`-row development split** (`741` claims).
+- **Primary metric & alignment:** **Macro F1 (`f1_macro`)** is used consistently for hyperparameter tuning, inner-OOF threshold selection, ablation, sensitivity checks, and ranking.
+- **Leakage-free `3×3` nested grouped CV:** Repeated predictor profiles are grouped together (`StratifiedGroupKFold`, exact indices saved to [artifacts/split_indices.json](artifacts/split_indices.json)). All preprocessing fits strictly inside each training fold; binary features remain `0/1`; Decision Tree skips scaling.
+- **Neural network rigor:** Internal `15%` stratified validation slice carved from the *current training fold only* before fitting the scaler, `EarlyStopping(restore_best_weights=True)`, dynamic input dim, loss curves, and 3-seed finalist aggregation (`[42, 100, 2026]`).
 
-[Numeric distributions](claim_results/distributions.png) · [Agency counts](claim_results/Agency%20type.csv) · [Duration counts](claim_results/Duration%20%28days%29.csv)
+## Results (Generated from `artifacts/results.json`)
 
-## How the experiment works
+### 1. Development Out-of-Fold Comparison (`3×3` Nested Grouped CV)
 
-| Split | Records | Claims | Purpose |
-| --- | ---: | ---: | --- |
-| Training | 37,993 | 555 | Fit preprocessing and models, search hyperparameters |
-| Validation | 12,668 | 187 | Select the neural network, thresholds and final classifier |
-| Test | 12,665 | 185 | Compare predictions after selection |
+| Model | Default Macro F1 | Tuned Macro F1 (95% CI) | F1 (Yes) | Precision (Yes) | Recall (Yes) | Bal. Acc. | Accuracy | ROC-AUC | AP | Log Loss | Brier |
+| :--- | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Neural network** | 0.5591 | **0.5659** [0.5564, 0.5763] | 0.1488 | 0.1190 | 0.1984 | 0.5883 | 96.68% | 0.8153 | 0.0796 | 0.0651 | 0.0139 |
+| Logistic regression | 0.5616 | 0.5630 [0.5539, 0.5744] | 0.1420 | 0.1181 | 0.1781 | 0.5792 | 96.85% | 0.8078 | 0.0748 | 0.0659 | 0.0140 |
+| Decision tree | 0.5275 | 0.5609 [0.5475, 0.5683] | 0.1348 | 0.1321 | 0.1377 | 0.5621 | 97.42% | 0.8036 | 0.0734 | 0.0668 | 0.0139 |
+| Gaussian NB | 0.1207 | 0.5591 [0.5527, 0.5714] | 0.1359 | 0.1070 | 0.1862 | 0.5816 | 96.54% | 0.7948 | 0.0668 | 0.6550 | 0.1086 |
+| KNN | 0.5270 | 0.5550 [0.5370, 0.5600] | 0.1251 | 0.1095 | 0.1457 | 0.5641 | 97.02% | 0.7403 | 0.0591 | 0.1158 | 0.0142 |
+| *Most frequent* | — | 0.4963 | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 98.54% | 0.5000 | 0.0146 | — | — |
+| *Stratified chance* | — | 0.4996 | 0.0137 | 0.0139 | 0.0135 | 0.4996 | 97.15% | 0.4996 | 0.0146 | — | — |
 
-- **Repeated records.** The file has 8,042 exact repeats beyond the first occurrence and no policy ID. Repeated profiles may represent separate sales. The notebook retains them and uses stratified group splits with seed 42 to keep matching predictor profiles together.
-- **Cleaning.** Gender is missing in 45,107 rows, so the notebook drops it. It marks five negative durations and 984 ages above 100 as missing. The age cutoff is an assumption. Training medians replace missing values. Negative sales are retained because they may represent reversals.
-- **Features.** Five nominal fields are one-hot encoded, pooling levels with fewer than 50 training observations. Four numeric fields are standardized. The full training transformation yields 90 columns.
-- **Tuning.** Four classical classifiers use five-fold grouped grid search scored by ROC AUC. Each fold fits its own preprocessing. Two Keras architectures compete on validation ROC AUC. Each classifier then receives a decision threshold that maximizes validation F1 for Yes.
-- **Clustering.** K-Means uses training features alone for k = 2 through 10. The best sampled silhouette was 0.596 at k = 2. The separate k = 3 comparison follows the reference project. Training claim rates turn clusters into scores after fitting, so the classification metrics for K-Means depend on this mapping.
+![Default vs tuned Macro F1 with 95% bootstrap CIs](artifacts/figures/cv_comparison_and_ci.png)
 
-[Grid search](claim_results/grid_search.csv) · [Validation thresholds](claim_results/validation.csv) · [Neural network loss](claim_results/loss.png) · [K-Means diagnostics](claim_results/kmeans.png) · [Cluster scores](claim_results/clusters.csv)
+![ROC, precision-recall, and calibration curves](artifacts/figures/roc_pr_calibration.png)
 
-## Held-out results
+### 2. Controlled Feature Ablation & Sensitivity Checks
 
-Precision, recall and F1 refer to **Claim = Yes**. ROC AUC measures ranking across thresholds. AP is average precision. The majority baseline raises no alerts, so its precision is reported as zero.
+| Feature Set | Raw Cols | OOF Macro F1 | F1 (Yes) | ROC-AUC | AP |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `F0` *(selected)* | 9 | 0.5650 | 0.1487 | 0.8177 | 0.0775 |
+| `F1` | 14 | 0.5638 | 0.1441 | 0.8169 | 0.0776 |
+| `F2` | 17 | 0.5617 | 0.1410 | 0.8219 | 0.0784 |
+| `F3` | 19 | 0.5636 | 0.1419 | 0.8272 | 0.0795 |
+| `F4` | 22 | 0.5624 | 0.1402 | 0.8274 | 0.0793 |
 
-| Model | Accuracy | Precision | Recall | F1 | ROC AUC | AP |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Logistic regression** | **96.42%** | **0.1455** | **0.2973** | **0.1954** | **0.8296** | **0.1008** |
-| KNN | 96.47% | 0.0691 | 0.1135 | 0.0859 | 0.7169 | 0.0416 |
-| Decision tree | 93.10% | 0.0942 | 0.4324 | 0.1547 | 0.8159 | 0.0858 |
-| Gaussian Naive Bayes | 96.00% | 0.1241 | 0.2865 | 0.1732 | 0.8131 | 0.0827 |
-| Neural network (Keras) | 93.81% | 0.1001 | 0.4054 | 0.1606 | 0.8286 | 0.0881 |
-| K-Means (mapped) | 95.82% | 0.1161 | 0.2811 | 0.1643 | 0.7370 | 0.0496 |
-| Always No | 98.54% | 0.0000 | 0.0000 | 0.0000 | 0.5000 | 0.0146 |
+| Configuration | OOF Macro F1 | F1 (Yes) | ROC-AUC | AP |
+| :--- | ---: | ---: | ---: | ---: |
+| Primary (mask Dur<0 & Age==118, signed Sales, Gender drop) | 0.5650 | 0.1487 | 0.8177 | 0.0775 |
+| Keep raw Dur<0 & Age==118 (no masking) | 0.5639 | 0.1429 | 0.8158 | 0.0777 |
+| Clip negative Net Sales to 0 | 0.5658 | 0.1494 | 0.8174 | 0.0775 |
+| Gender kept as one-hot (M/F/MISSING) | 0.5617 | 0.1419 | 0.8178 | 0.0772 |
 
-![ROC and precision–recall curves for the held-out test set](claim_results/curves.png)
+> Feature set `F0` won on dev OOF Macro F1, while engineered ratios/interactions/transforms (`F3`–`F4`) modestly improved threshold-free ROC-AUC (`0.8177` → `0.8274`).
 
-**Why logistic regression?** It led validation F1 at a cutoff of 0.06988. On the test set, 55 of its 378 alerts were correct, 130 claims were missed and 12,157 non-claims were correctly identified. Its ROC AUC was close to the neural network’s. A single test split cannot establish whether that small difference will persist.
+### 3. Paired Statistical Tests (Dev OOF, Exact McNemar + Holm)
 
-[All confusion matrices](claim_results/matrices.png) · [Full-precision metrics and counts](claim_results/metrics.csv)
+| Model vs. `Most frequent` | n01 (Model Better) | n10 (Baseline Better) | Exact p | Holm-Adjusted p |
+| :--- | ---: | ---: | ---: | ---: |
+| Logistic regression | 132 | 986 | 4.56e-162 | 1.37e-161 |
+| KNN | 108 | 878 | 1.31e-150 | 2.61e-150 |
+| Decision tree | 102 | 670 | 3.14e-103 | 3.14e-103 |
+| Gaussian NB | 138 | 1152 | 1.40e-199 | 7.02e-199 |
+| Neural network | 147 | 1088 | 7.89e-178 | 3.16e-177 |
 
-## Run locally
+### 4. Unsupervised K-Means Clustering (Experiments A & B)
 
-Use Python 3.12 from the repository root. The versions in [requirements.txt](requirements.txt) reflect the saved run on a Linux CPU.
+- **Experiment A (natural `k`, strictly label-free, `n_init = 20`, 5-seed stability):** Highest sampled silhouette (`n = 3,000`) occurs at **`k = 2`** (`silhouette = 0.5674`, mean pairwise ARI = `1.0000 ± 0.0000`).
+- **Experiment B (label correspondence):**
+  - `k = 2` (primary `n_classes`): ARI = `0.1048`, NMI = `0.0317`, Homogeneity = `0.0513`, Completeness = `0.0230`, in-sample descriptive Hungarian accuracy = `95.18%` *(NOT classifier accuracy)*, dev→archival-test mapped Macro F1 = `0.5491`.
+  - `k = 3` (legacy v0 reference): ARI = `0.0142`, NMI = `0.0137`, in-sample descriptive Hungarian accuracy = `56.27%`.
+
+![K-Means diagnostics](artifacts/figures/kmeans_diagnostics.png)
+
+### 5. Historical Baseline Comparison (Exposed Archival Test Split)
+
+| Model | New Archival Macro F1 | New F1 (Yes) | New ROC-AUC | v0 Archival F1 (Yes) | v0 Archival ROC-AUC |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Gaussian NB | 0.5604 | 0.1400 | 0.7948 | 0.1732 | 0.8131 |
+| Logistic regression | 0.5589 | 0.1339 | 0.8202 | 0.1954 | 0.8296 |
+| Neural network | 0.5465 | 0.1076 | 0.8253 | 0.1606 | 0.8286 |
+| KNN | 0.5395 | 0.0930 | 0.7249 | 0.0859 | 0.7169 |
+| Decision tree | 0.5288 | 0.0685 | 0.8048 | 0.1547 | 0.8159 |
+| Most frequent | 0.4963 | 0.0000 | 0.5000 | 0.0000 | 0.5000 |
+
+## Repository Contents
+
+| Path | Description |
+| --- | --- |
+| `Travel_Insurance_CSE422.ipynb` | Standalone, Colab-compatible executed notebook (SHA-256 check + nested CV + all diagnostics) |
+| `travel insurance.csv` | Immutable raw dataset (`63,326` rows, `11` columns) |
+| `artifacts/` | Single source of truth: `results.json`, `data_audit.json`, `historical_baseline.json`, `split_indices.json`, `cv_results.csv`, `oof_predictions.csv`, and 300-dpi `figures/` |
+| `docs/` | `DATA_CARD.md`, `EXPERIMENT_PROTOCOL.md`, `LIMITATIONS.md`, `IMPROVEMENT_AUDIT.md` |
+| `tests/test_pipeline.py` | Automated `pytest` suite verifying integrity, schema, zero-den safety, anti-leakage, metrics, and artifacts |
+| `report/` | `main.tex`, auto-generated `generated_metrics.tex`, and compiled `main.pdf` |
+| `claim_results/` | Original v0 baseline outputs retained for archival provenance |
+| `requirements.txt` | Exact pinned tested package versions |
+
+## Reproduce Locally
 
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m jupyterlab Travel_Insurance_CSE422.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=900 Travel_Insurance_CSE422.ipynb
+pytest -v
 ```
 
-On Windows PowerShell, replace the activation line with `.\.venv\Scripts\Activate.ps1`. Run the notebook from top to bottom. TensorFlow and library versions can affect the exact scores. Rerunning replaces the charts and tables in `claim_results/`. The report text and README describe the saved run.
-
-To rebuild the report, keep the results folder alongside `report/` and run the following with a LaTeX installation.
+To rebuild the PDF report (using `tectonic` or `pdflatex`):
 
 ```bash
-cd report
-pdflatex main.tex
-pdflatex main.tex
+cd report && tectonic main.tex
 ```
 
-## Scope and acknowledgments
+## Acknowledgments
 
-This is a course experiment. The file has no observation date for testing performance on future policies. The low precision and missed claims limit its usefulness for individual decisions.
-
-The [flex422 project](https://github.com/shovon05/flex422) informed the model list and report structure. The results here come from the travel insurance CSV supplied for this lab. Its original publisher and redistribution license were not specified in the supplied materials.
+Original course project structure and model list informed by [flex422](https://github.com/shovon05/flex422). Original repository credits preserved (`jareentasnimbushra/fall26cse422ai`).

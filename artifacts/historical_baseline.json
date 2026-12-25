@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "source": "Original repository baseline preserved prior to upgrade (commit 5cecf9f)",
+  "source_files": [
+    "Travel_Insurance_CSE422.ipynb",
+    "claim_results/metrics.csv",
+    "claim_results/validation.csv",
+    "claim_results/grid_search.csv",
+    "claim_results/clusters.csv",
+    "claim_results/Agency type.csv",
+    "claim_results/Duration (days).csv",
+    "README.md",
+    "report/main.tex"
+  ],
+  "dataset": {
+    "filename": "travel insurance.csv",
+    "sha256": "949985fe11aec5fb79b3b49db8144a4789bc7d2f793e92eed14329a6f603c9bf",
+    "rows": 63326,
+    "columns": 11,
+    "target": "Claim",
+    "positive_label": "Yes",
+    "positive_count": 927,
+    "negative_count": 62399,
+    "positive_rate": 0.014638537093768752
+  },
+  "split_caveat": "EXPOSED / ARCHIVAL: The original 60/20/20 StratifiedGroupKFold (seed=42) train/validation/test split (37,993 / 12,668 / 12,665) was previously examined and published in README.md, report/main.tex, and claim_results/metrics.csv. It must NOT be treated as an untouched pristine holdout. All new tuning, ablation, sensitivity checks, and statistical comparisons run strictly inside the development split (dev = train + val = 50,661 rows) via nested grouped stratified CV.",
+  "original_splits": {
+    "seed": 42,
+    "strategy": "StratifiedGroupKFold (5-fold outer for test, then 4-fold on dev for val)",
+    "train": {"rows": 37993, "claims": 555},
+    "validation": {"rows": 12668, "claims": 187},
+    "test": {"rows": 12665, "claims": 185}
+  },
+  "grid_search_cv_roc_auc": [
+    {"model": "Logistic regression", "first_auc": 0.8047809035385418, "best_auc": 0.8199780575909618, "best_params": {"C": 0.1}},
+    {"model": "KNN", "first_auc": 0.5528002135665836, "best_auc": 0.7055845411428423, "best_params": {"n_neighbors": 21}},
+    {"model": "Decision tree", "first_auc": 0.7926889065973898, "best_auc": 0.8035194263894845, "best_params": {"max_depth": 5, "min_samples_leaf": 100}},
+    {"model": "Gaussian NB", "first_auc": 0.6374673901055046, "best_auc": 0.7905524021564742, "best_params": {"var_smoothing": 0.1}}
+  ],
+  "validation_selection": [
+    {"model": "Logistic regression", "roc_auc": 0.8315915057197101, "f1_at_0_5": 0.0, "cutoff": 0.06987842792368562, "tuned_f1": 0.18147448015122872},
+    {"model": "KNN", "roc_auc": 0.7209996628029685, "f1_at_0_5": 0.0, "cutoff": 0.14285714285714285, "tuned_f1": 0.1297071129707113},
+    {"model": "Decision tree", "roc_auc": 0.8174202327644973, "f1_at_0_5": 0.0, "cutoff": 0.06764705882352941, "tuned_f1": 0.15714285714285717},
+    {"model": "Gaussian NB", "roc_auc": 0.8120276510134977, "f1_at_0_5": 0.11979166666666667, "cutoff": 0.9755345624384347, "tuned_f1": 0.1711409395973154},
+    {"model": "Neural network", "roc_auc": 0.8274423112435716, "f1_at_0_5": 0.0, "cutoff": 0.06836330890655518, "tuned_f1": 0.15491329479768784}
+  ],
+  "archival_test_metrics_claim_yes": [
+    {"model": "Logistic regression", "cutoff": 0.06987842792368562, "accuracy": 0.964232135807343, "precision": 0.1455026455026455, "recall": 0.2972972972972973, "f1_yes": 0.19538188277087035, "roc_auc": 0.8295629764379765, "ap": 0.10082905935306022, "tn": 12157, "fp": 323, "fn": 130, "tp": 55},
+    {"model": "KNN", "cutoff": 0.14285714285714285, "accuracy": 0.9647058823529412, "precision": 0.06907894736842106, "recall": 0.11351351351351352, "f1_yes": 0.08588957055214724, "roc_auc": 0.7168548596673596, "ap": 0.041554893437318365, "tn": 12197, "fp": 283, "fn": 164, "tp": 21},
+    {"model": "Decision tree", "cutoff": 0.06764705882352941, "accuracy": 0.9309909198578761, "precision": 0.09422850412249706, "recall": 0.43243243243243246, "f1_yes": 0.15473887814313347, "roc_auc": 0.8159288374913376, "ap": 0.08581824290154103, "tn": 11711, "fp": 769, "fn": 105, "tp": 80},
+    {"model": "Gaussian NB", "cutoff": 0.9755345624384347, "accuracy": 0.9600473746545598, "precision": 0.12412177985948478, "recall": 0.2864864864864865, "f1_yes": 0.17320261437908496, "roc_auc": 0.8131358281358281, "ap": 0.08272163738989774, "tn": 12106, "fp": 374, "fn": 132, "tp": 53},
+    {"model": "Neural network", "cutoff": 0.06836330890655518, "accuracy": 0.9380971180418476, "precision": 0.10013351134846461, "recall": 0.40540540540540543, "f1_yes": 0.16059957173447537, "roc_auc": 0.8286005717255718, "ap": 0.08806208446813513, "tn": 11806, "fp": 674, "fn": 110, "tp": 75},
+    {"model": "K-Means", "cutoff": 0.08183776022972003, "accuracy": 0.958231346229767, "precision": 0.11607142857142858, "recall": 0.2810810810810811, "f1_yes": 0.16429699842022116, "roc_auc": 0.7369733194733196, "ap": 0.04962962912450726, "tn": 12084, "fp": 396, "fn": 133, "tp": 52},
+    {"model": "Majority", "cutoff": 0.5, "accuracy": 0.9853928148440584, "precision": 0.0, "recall": 0.0, "f1_yes": 0.0, "roc_auc": 0.5, "ap": 0.014607185155941572, "tn": 12480, "fp": 0, "fn": 185, "tp": 0}
+  ],
+  "kmeans_summary": [
+    {"k": 2, "inertia": 203851.43223519417, "silhouette_sampled_2000": 0.595585830293079},
+    {"k": 3, "inertia": 172035.06262641476, "silhouette_sampled_2000": 0.22499183527886157},
+    {"k": 4, "inertia": 152457.50644510667, "silhouette_sampled_2000": 0.24001820866274606},
+    {"k": 5, "inertia": 137394.05159965766, "silhouette_sampled_2000": 0.2682133902911898},
+    {"k": 6, "inertia": 128734.9941637256, "silhouette_sampled_2000": 0.19569929823422844},
+    {"k": 7, "inertia": 114533.29341477489, "silhouette_sampled_2000": 0.19913845233823763},
+    {"k": 8, "inertia": 108345.92243501625, "silhouette_sampled_2000": 0.21124886226745576},
+    {"k": 9, "inertia": 103714.04253896607, "silhouette_sampled_2000": 0.21133142011385264},
+    {"k": 10, "inertia": 99545.11788866369, "silhouette_sampled_2000": 0.21438285013389533}
+  ],
+  "notes_from_baseline_audit": [
+    "No nested CV: single 60/20/20 split used for validation selection, NN architecture search, threshold tuning, and final test comparison.",
+    "Metric mismatch: CV tuned by ROC AUC, NN chosen by validation ROC AUC, while classifier selection and thresholding used positive-class F1.",
+    "Keras NN trained using the external validation set for selection without EarlyStopping(restore_best_weights=True), without multi-seed evaluation, and using the global prep fitted on all of train.",
+    "Decision tree received StandardScaler-transformed numeric features unnecessarily.",
+    "No chance baselines beyond single deterministic most_frequent (no stratified/uniform baselines across seeds).",
+    "No signal diagnostics (correlations, effect sizes, Holm-adjusted tests, mutual information, label-permutation test).",
+    "No feature ablation, sensitivity checks (invalid values, negative sales, Gender missingness), bootstrap CIs, McNemar tests, learning curves, error analysis, or permutation importance.",
+    "K-Means Experiment A used n_init=10 and sampled silhouette (sample_size=2000) without multi-seed stability (pairwise ARI) or original-unit centroid profiles; Experiment B only tested k=3 (not k=n_classes=2) and lacked Hungarian accuracy / contingency table.",
+    "No automated tests (pytest), no docs/ cards, no artifacts/ single-source-of-truth JSONs, no generated_metrics.tex macros, and figures were saved at 150 dpi instead of 300 dpi."
+  ]
+}
